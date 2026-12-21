@@ -45,7 +45,7 @@ https://czh15105902521-a11y.github.io/study-space/
 
 GitHub Actions 会在推送到 `main` 分支时自动部署仓库根目录到 GitHub Pages；访问地址为：
 
-`https://czh15105902521-a11y.github.io/learning/`
+`https://czh15105902521-a11y.github.io/study-space/`
 
 ## 使用建议
 
