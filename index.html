@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f7f8">
+  <meta name="description" content="个人 AI 学习工作台：课程规划、白板教学、知识库、练习测验、闪卡与学习计划。">
+  <title>Study Space · 学习工作台</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <a class="brand" href="./" aria-label="Study Space 首页">
+      <div class="brand-mark">S.</div>
+      <div class="brand-copy"><div class="brand-name">Study Space</div><div class="brand-sub">Personal learning agent</div></div>
+    </a>
+    <div class="nav-label">Workspace</div>
+    <nav class="nav-list" aria-label="主导航">
+      <button class="nav-item active" data-view="home"><span class="nav-icon">⌂</span><span class="nav-text">学习总览</span></button>
+      <button class="nav-item" data-view="courses"><span class="nav-icon">▤</span><span class="nav-text">我的课程</span></button>
+      <button class="nav-item" data-view="materials"><span class="nav-icon">▧</span><span class="nav-text">资料与知识库</span></button>
+      <button class="nav-item" data-view="whiteboard"><span class="nav-icon">▱</span><span class="nav-text">白板课堂</span></button>
+      <button class="nav-item" data-view="assistant"><span class="nav-icon">✳</span><span class="nav-text">学习助教</span></button>
+      <button class="nav-item" data-view="flashcards"><span class="nav-icon">▣</span><span class="nav-text">闪卡复习</span></button>
+      <button class="nav-item" data-view="quizzes"><span class="nav-icon">✓</span><span class="nav-text">练习与考试</span></button>
+      <div class="nav-label">Keep moving</div>
+      <button class="nav-item" data-view="planner"><span class="nav-icon">▦</span><span class="nav-text">学习计划</span></button>
+      <button class="nav-item" data-view="settings"><span class="nav-icon">⚙</span><span class="nav-text">学习偏好</span></button>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="memory-card">
+        <div class="memory-head"><span><i class="dot"></i>学习记忆</span><span class="muted">LOCAL</span></div>
+        <p id="memorySummary">偏好与学习记录保存在当前浏览器中。</p>
+      </div>
+      <div class="profile-mini"><div class="avatar">ZH</div><div class="profile-copy"><div class="profile-name">My Study Space</div><div class="profile-caption">个人学习者</div></div></div>
+    </div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <div class="breadcrumb">个人空间 <span class="muted">/</span> <strong id="crumb">学习总览</strong></div>
+      <div class="top-actions"><span class="status-pill">● 本地数据已启用</span><button class="icon-btn" id="exportBtn" title="导出学习数据">⇩</button></div>
+    </header>
+    <div class="content" id="app"></div>
+  </main>
+</div>
+<div class="modal-backdrop" id="modalBackdrop" role="dialog" aria-modal="true" aria-hidden="true"><div class="modal" id="modalContent"></div></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<input type="file" id="fileInput" hidden multiple accept=".txt,.md,.csv,.pdf,.doc,.docx,.ppt,.pptx,.png,.jpg,.jpeg">
+<script src="./app.js"></script>
+</body>
+</html>
