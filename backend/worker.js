@@ -22,17 +22,22 @@ export default {
     if (origin !== allowedOrigin) return json({ error: "Origin not allowed" }, 403, cors);
     if (!env.DEEPSEEK_API_KEY || !env.STUDY_ACCESS_CODE) return json({ error: "服务端尚未配置密钥或访问口令。" }, 503, cors);
     if (request.headers.get("X-Study-Access") !== env.STUDY_ACCESS_CODE) return json({ error: "访问口令不正确。" }, 401, cors);
-    const length = Number(request.headers.get("Content-Length") || 0);
-    if (length > 50000) return json({ error: "请求内容过长，请缩短对话后重试。" }, 413, cors);
+    let raw;
+    try { raw = await request.text(); } catch { return json({ error: "无法读取请求内容。" }, 400, cors); }
+    if (raw.length > 50000) return json({ error: "请求内容过长，请缩短对话后重试。" }, 413, cors);
     let body;
-    try { body = await request.json(); } catch { return json({ error: "请求格式无效。" }, 400, cors); }
+    try { body = JSON.parse(raw); } catch { return json({ error: "请求格式无效。" }, 400, cors); }
     if (!Array.isArray(body.messages) || body.messages.length < 1 || body.messages.length > 13) return json({ error: "对话消息数量无效。" }, 400, cors);
-    const messages = body.messages.map(m => {
-      if (!m || !["system", "user", "assistant"].includes(m.role) || typeof m.content !== "string") throw new Error("invalid_message");
-      return { role: m.role, content: m.content.slice(0, 12000) };
-    });
+    let messages;
+    try {
+      messages = body.messages.map(m => {
+        if (!m || !["system", "user", "assistant"].includes(m.role) || typeof m.content !== "string") throw new Error("invalid_message");
+        return { role: m.role, content: m.content.slice(0, 12000) };
+      });
+    } catch { return json({ error: "对话消息格式无效。" }, 400, cors); }
     try {
       const upstream = await fetch("https://api.deepseek.com/chat/completions", {
+        signal: AbortSignal.timeout(30000),
         method: "POST",
         headers: { "Authorization": "Bearer " + env.DEEPSEEK_API_KEY, "Content-Type": "application/json" },
         body: JSON.stringify({ model: "deepseek-flash", messages, stream: false, max_tokens: 1200, thinking: { type: "disabled" }, safety_check: { level: "high" } })
