@@ -40,7 +40,7 @@ export default {
         signal: AbortSignal.timeout(30000),
         method: "POST",
         headers: { "Authorization": "Bearer " + env.DEEPSEEK_API_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "deepseek-flash", messages, stream: false, max_tokens: 1200, thinking: { type: "disabled" }, safety_check: { level: "high" } })
+        body: JSON.stringify({ model: "deepseek-chat", messages, stream: false, max_tokens: 1200 })
       });
       const data = await upstream.json().catch(() => ({}));
       if (!upstream.ok) return json({ error: data.error?.message || "DeepSeek API 请求失败。" }, upstream.status === 429 ? 429 : 502, cors);
