@@ -35,7 +35,7 @@ export default {
       const upstream = await fetch("https://api.deepseek.com/chat/completions", {
         method: "POST",
         headers: { "Authorization": "Bearer " + env.DEEPSEEK_API_KEY, "Content-Type": "application/json" },
-        body: JSON.stringify({ model: "deepseek-flash", messages, stream: false, max_tokens: 1200 })
+        body: JSON.stringify({ model: "deepseek-flash", messages, stream: false, max_tokens: 1200, thinking: { type: "disabled" }, safety_check: { level: "high" } })
       });
       const data = await upstream.json().catch(() => ({}));
       if (!upstream.ok) return json({ error: data.error?.message || "DeepSeek API 请求失败。" }, upstream.status === 429 ? 429 : 502, cors);
