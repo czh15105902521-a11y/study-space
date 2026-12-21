@@ -149,8 +149,8 @@
       '<div class="lesson-layout"><aside class="card lesson-list"><h3>课程目录</h3>'+lessonRows+'</aside><section class="card board"><div class="board-label">'+esc(c.title)+'　/　'+esc(mod.title)+'</div><h2>'+esc(l.title)+'</h2><p>'+esc(l.summary)+'</p><h3>核心讲解</h3><p>'+esc(l.content)+'</p><div class="board-callout"><strong>本节需要记住</strong><p>'+(l.concepts||[]).map(esc).join("　·　")+'</p></div><h3>试着想一想</h3><p>'+esc(l.exercise||"用自己的话解释本节的核心观点，并找一个实际例子。")+'</p><div class="lesson-actions"><span class="muted" style="font-size:10px">预计 '+(l.minutes||15)+' 分钟 · '+(l.done?"已完成":"进行中")+'</span><div style="display:flex;gap:7px"><button class="btn small" data-lesson-done="'+(!l.done)+'">'+(l.done?"标记未完成":"✓ 完成本节")+'</button><button class="btn small primary" data-next-lesson>下一节 →</button></div></div></section></div>';
   }
   function renderAssistant() {
-    return pageHead("STUDY COMPANION","学习助教","把困惑说出来。这里提供基于你当前课程、笔记和学习方法的本地辅助，不连接外部 AI 模型。")+
-      '<div class="grid two"><section class="card chat-panel"><div class="chat-messages" id="chatMessages"><div class="message agent">你好！我是你的学习助教。可以让我帮你拆解概念、整理复习框架、设计练习，或根据课程内容解释一个问题。\\n\\n先告诉我：你目前最想弄懂什么？</div></div><form class="chat-compose" id="chatForm"><input name="message" placeholder="输入问题，例如：外部批判和内部批判怎么区分？" required><button class="btn primary" type="submit">发送 ↗</button></form></section><aside><div class="card" style="padding:16px"><h3 style="font-size:12px;margin:0 0 11px">可以这样问</h3>'+["用一个例子解释史料互证。","帮我把研究主题拆成三个可研究的问题。","请给我出三道关于内部批判的练习题。","如何核验 AI 回答中的事实？"].map(q=>'<button class="btn" style="width:100%;justify-content:flex-start;margin:0 0 7px;text-align:left" data-prompt="'+esc(q)+'">'+esc(q)+'</button>').join("")+'</div><div class="card" style="padding:16px;margin-top:13px"><h3 style="font-size:12px;margin:0 0 7px">当前学习上下文</h3><p class="muted" style="font-size:11px;margin:0">'+state.courses.length+' 门课程 · '+state.materials.length+' 份资料 · '+state.flashcards.length+' 张闪卡</p><p class="muted" style="font-size:10px;margin:9px 0 0">说明：此助教为内置的规则型学习助手，回答不会调用云端大模型。请对重要事实自行核验。</p></div></aside></div>';
+    return pageHead("STUDY COMPANION","AI 学习助教","由 DeepSeek 驱动。围绕概念理解、课程学习与研究问题展开对话；发送内容会提交给配置好的 AI 服务。")+
+      '<div class="grid two"><section class="card chat-panel"><div class="chat-messages" id="chatMessages"><div class="message agent">你好！我是你的 AI 学习助教。你可以让我解释概念、拆解研究问题、设计练习，或帮助复盘课程。\n\n请提出一个具体问题，我们开始学习。</div></div><form class="chat-compose" id="chatForm"><input name="message" placeholder="输入问题，例如：外部批判和内部批判怎么区分？" required><button class="btn primary" type="submit">发送 ↗</button></form></section><aside><div class="card" style="padding:16px"><h3 style="font-size:12px;margin:0 0 11px">可以这样问</h3>'+["用一个例子解释史料互证。","帮我把研究主题拆成三个可研究的问题。","请给我出三道关于内部批判的练习题。","帮我制定一份 7 天学习计划。"].map(q=>'<button class="btn" style="width:100%;justify-content:flex-start;margin:0 0 7px;text-align:left" data-prompt="'+esc(q)+'">'+esc(q)+'</button>').join("")+'</div><div class="card" style="padding:16px;margin-top:13px"><h3 style="font-size:12px;margin:0 0 7px">AI 服务状态</h3><p class="muted" id="aiStatus" style="font-size:11px;margin:0">'+(window.STUDY_SPACE_CONFIG?.apiUrl?"已配置 API 地址；首次对话时需要访问口令。":"尚未配置后端地址。完成 Cloudflare Worker 部署后即可启用。")+'</p><p class="muted" style="font-size:10px;margin:9px 0 0">为保护隐私，不会自动上传你的全部笔记或文件；仅发送当前对话及有限的课程概况。</p></div></aside></div>';
   }
   function renderFlashcards() {
     const cards = state.flashcards;
@@ -320,24 +320,26 @@
   }
   function closeModal(){const b=$("#modalBackdrop");b.classList.remove("open");b.setAttribute("aria-hidden","true");}
   function startQuiz(id){const quiz=state.quizzes.find(q=>q.id===id);if(!quiz)return;quizState={quiz,index:0,answers:[]};currentView="quizzes";render();}
-  function sendPrompt(text) {
+  async function sendPrompt(text) {
     const q=String(text||"").trim();if(!q)return;
     const box=$("#chatMessages");if(!box)return;
     const user=document.createElement("div");user.className="message user";user.textContent=q;box.appendChild(user);
-    const reply=assistantReply(q);const agent=document.createElement("div");agent.className="message agent";agent.textContent=reply;box.appendChild(agent);box.scrollTop=box.scrollHeight;
-  }
-  function assistantReply(q) {
-    const lower=q.toLowerCase();
-    if(/外部批判|内部批判|史料批判/.test(q))return "可以从“先确认材料是什么，再判断材料说了什么”来区分。\\n\\n外部批判：作者是谁？形成于何时？版本是否可靠？材料是否经过传抄、修改？\\n\\n内部批判：作者为什么这样写？是否亲历？叙述是否符合当时语境？内容能否与其他材料互证？\\n\\n举例：读一份奏折，核对其年代、作者和版本属于外部批判；分析奏折的政治立场、措辞和信息选择，则属于内部批判。";
-    if(/互证/.test(q))return "史料互证是把不同来源、不同立场或不同类型的材料放在一起比较，寻找相互支持、补充和矛盾之处。它不是简单地“多数材料说什么就相信什么”，还要评估材料之间是否独立、是否共享同一信息来源。建议练习：为一个历史问题找一份官方文书、一份私人记述和一种实物/图像材料，比较它们能够回答的问题。";
-    if(/研究问题|研究主题|选题/.test(q))return "试试四步拆解：\\n1. 对象：具体研究谁或什么？\\n2. 时空：限定在哪个时期、地点或场景？\\n3. 关系：你真正想解释的变化、机制或争议是什么？\\n4. 证据：有哪些材料可以支持分析？\\n\\n一个可研究的问题通常不只是“介绍某主题”，而是要解释一个值得讨论的现象。";
-    if(/ai|人工智能|模型|提示词|核验/.test(lower))return "使用生成式 AI 时，建议把输出分成三类：可核验事实、基于事实的推断、行动建议。事实要追到原始来源核对；推断要检查隐含前提；建议要结合你的目标和限制判断。不要把引用格式当成来源真实的保证，也不要让模型编造不存在的书目、页码或数据。";
-    if(/闪卡|记忆|复习/.test(q))return "可以使用主动回忆：先遮住答案，尝试从记忆中解释，再翻开核对。把卡片分成“不会、模糊、掌握”三档；不会的卡片当天再练，掌握的卡片逐渐拉长复习间隔。好的闪卡一次只考察一个清晰问题，答案尽量简短并带一个例子。";
-    if(/如何学习|学习计划|安排/.test(q))return "可以把一次学习安排成 4 个阶段：5 分钟回顾上次内容，20 分钟学习一个核心概念，10 分钟合上资料进行主动回忆，最后 5 分钟记录没弄懂的问题并安排下一次复习。目标要具体到一个可完成的产出，例如解释一个概念、读完一节并做三张闪卡。";
-    const terms = state.materials.filter(m=>m.content&&m.content.toLowerCase().includes(lower)).slice(0,2);
-    if(terms.length)return "我在你的知识库中找到相关资料：\\n"+terms.map(m=>"· "+m.name+"："+m.content.slice(0,380)).join("\\n\\n")+
-      "\\n\\n建议你进一步说明想解决的是概念定义、材料证据，还是应用方法。";
-    return "我可以先帮你把这个问题变成一个可学习的任务。\\n\\n尝试补充三个信息：你正在学习的课程或主题、你已经理解的部分、卡住的具体环节。\\n\\n也可以先用“概念是什么 → 为什么重要 → 有什么例子 → 有什么反例 → 如何验证”的顺序梳理。当前助教使用内置学习规则与示例资料，不会调用在线大模型；涉及具体事实时请回到原始资料核验。";
+    const agent=document.createElement("div");agent.className="message agent";agent.textContent="正在思考…";box.appendChild(agent);box.scrollTop=box.scrollHeight;
+    const apiUrl=String(window.STUDY_SPACE_CONFIG?.apiUrl||"").trim();
+    if(!apiUrl){agent.textContent="AI 后端尚未配置。请先部署 Cloudflare Worker，并在 config.js 中填写 Worker 地址。当前还没有向 DeepSeek 发送请求。";box.scrollTop=box.scrollHeight;return;}
+    let accessCode=sessionStorage.getItem("study_space_access_code")||"";
+    if(!accessCode){accessCode=window.prompt("请输入 Study Space 访问口令（由站点管理员设置）：")||"";if(!accessCode){agent.textContent="已取消：需要访问口令才能使用 AI 助教。";return;}sessionStorage.setItem("study_space_access_code",accessCode);}
+    const transcript=Array.from(box.querySelectorAll(".message")).slice(-13).filter(n=>n!==agent).map(n=>({role:n.classList.contains("user")?"user":"assistant",content:n.textContent})).slice(-12);
+    const context="学习者关注方向："+(state.profile.focus||"未设置")+"；当前课程："+state.courses.slice(0,8).map(c=>c.title).join("、");
+    try{
+      const response=await fetch(apiUrl.replace(/\/$/,"")+"/chat",{method:"POST",headers:{"Content-Type":"application/json","X-Study-Access":accessCode},body:JSON.stringify({messages:[{role:"system",content:"你是 Study Space 的中文 AI 学习助教。回答要准确、结构清晰、循序渐进；优先解释概念、给出例子、提出检查理解的问题。对不确定事实明确说明，不编造文献、页码或来源。"+context},...transcript]})});
+      if(response.status===401){sessionStorage.removeItem("study_space_access_code");throw new Error("访问口令不正确或已失效，请重新发送并输入正确口令。");}
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(data.error||("请求失败（HTTP "+response.status+"）"));
+      agent.textContent=data.reply||"模型没有返回可显示的文本，请重试。";
+      addActivity("与 AI 学习助教对话",q.slice(0,80));
+    }catch(error){agent.textContent="暂时无法获得 AI 回复："+(error.message||"网络错误")+"\n\n请检查后端地址、访问口令和 Worker 配置。";}
+    box.scrollTop=box.scrollHeight;
   }
   function exportData() {
     const blob=new Blob([JSON.stringify({...state,exportedAt:new Date().toISOString(),schema:"study-space-v1"},null,2)],{type:"application/json"});
